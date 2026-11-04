@@ -1,6 +1,6 @@
 {
   "name": "frontend-variables",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Simple definable string placeholders that can be used in any content",
   "scripts": {
     "fix:classes": "node .Build/vendor/psbits/qa/Resources/Quality/lint-class-attributes.mjs",
