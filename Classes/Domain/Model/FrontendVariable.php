@@ -11,20 +11,18 @@ declare(strict_types=1);
 
 namespace PSBits\FrontendVariables\Domain\Model;
 
+use Error;
+use InvalidArgumentException;
 use JsonException;
 use PSBits\Foundation\Attribute\TCA\ColumnType\Input;
 use PSBits\Foundation\Attribute\TCA\Ctrl;
 use PSBits\Foundation\Utility\StringUtility;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
 use ReflectionException;
+use RuntimeException;
+use TYPO3\CMS\Extbase\Configuration\Exception\NoServerRequestGivenException;
 use TYPO3\CMS\Extbase\DomainObject\AbstractEntity;
 
-/**
- * Class FrontendVariable
- *
- * @package PSBits\FrontendVariables\Domain\Model
- */
 #[Ctrl(ignorePageTypeRestriction: true, label: 'name', rootLevel: -1)]
 class FrontendVariable extends AbstractEntity
 {
@@ -46,9 +44,12 @@ class FrontendVariable extends AbstractEntity
 
     /**
      * @throws ContainerExceptionInterface
+     * @throws Error
+     * @throws InvalidArgumentException
      * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws NoServerRequestGivenException // t3:14
      * @throws ReflectionException
+     * @throws RuntimeException
      */
     public function getValue(): string
     {

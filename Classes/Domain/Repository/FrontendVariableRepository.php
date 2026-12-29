@@ -11,17 +11,19 @@ declare(strict_types=1);
 
 namespace PSBits\FrontendVariables\Domain\Repository;
 
+use PSBits\FrontendVariables\Domain\Model\FrontendVariable;
 use TYPO3\CMS\Extbase\Persistence\QueryInterface;
 use TYPO3\CMS\Extbase\Persistence\QueryResultInterface;
 use TYPO3\CMS\Extbase\Persistence\Repository;
 
 /**
- * Class FrontendVariableRepository
- *
- * @package PSBits\FrontendVariables\Domain\Repository
+ * @extends Repository<FrontendVariable>
  */
 class FrontendVariableRepository extends Repository
 {
+    /**
+     * @return QueryResultInterface<int, FrontendVariable>
+     */
     public function findByPid(int $pid): QueryResultInterface
     {
         $query = $this->createQuery();

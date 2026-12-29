@@ -11,18 +11,17 @@ declare(strict_types=1);
 
 namespace PSBits\FrontendVariables\Data;
 
+use InvalidArgumentException;
 use PSBits\Foundation\Data\AbstractExtensionInformation;
 use PSBits\Foundation\Data\ModuleConfiguration;
 use PSBits\FrontendVariables\Controller\Backend\FrontendVariableController;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-/**
- * Class ExtensionInformation
- *
- * @package PSBits\FrontendVariables\Data
- */
 class ExtensionInformation extends AbstractExtensionInformation
 {
+    /**
+     * @throws InvalidArgumentException
+     */
     public function __construct()
     {
         parent::__construct();
@@ -33,7 +32,7 @@ class ExtensionInformation extends AbstractExtensionInformation
                 key                : $this->buildModuleKeyPrefix() . 'frontendVariables',
                 navigationComponent: '@typo3/backend/page-tree/page-tree-element',
                 parentModule       : 'web',
-            )
+            ),
         );
     }
 }

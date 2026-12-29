@@ -6,3 +6,12 @@ parameters:
   tmpDir: .phpstan
   paths:
     - ../../Classes
+
+  ignoreErrors:
+      # getController() was removed from AfterCacheableContentIsGeneratedEvent in v14 (replaced by
+      # getContent()/setContent()). The call is version-gated to v13, so on v14 the analyser still
+      # reports it as unknown even though it is never executed there.
+      -
+        identifier: method.notFound
+        message: '#AfterCacheableContentIsGeneratedEvent::getController#'
+        reportUnmatched: false

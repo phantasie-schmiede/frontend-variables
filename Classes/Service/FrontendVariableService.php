@@ -11,20 +11,26 @@ declare(strict_types=1);
 
 namespace PSBits\FrontendVariables\Service;
 
+use Doctrine\DBAL\Exception;
+use Error;
+use InvalidArgumentException;
+use JsonException;
 use PSBits\Foundation\Service\ExtensionInformationService;
 use PSBits\FrontendVariables\Data\ExtensionInformation;
 use PSBits\FrontendVariables\Domain\Model\FrontendVariable;
 use PSBits\FrontendVariables\Domain\Repository\FrontendVariableRepository;
+use Psr\Container\ContainerExceptionInterface;
+use ReflectionException;
+use RuntimeException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
+use TYPO3\CMS\Core\Exception\Page\BrokenRootLineException;
+use TYPO3\CMS\Core\Exception\Page\CircularRootLineException;
+use TYPO3\CMS\Core\Exception\Page\PageNotFoundException;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\RootlineUtility;
+use TYPO3\CMS\Extbase\Configuration\Exception\NoServerRequestGivenException;
 
-/**
- * Class FrontendVariableService
- *
- * @package PSBits\FrontendVariables\Service
- */
 class FrontendVariableService
 {
     public function __construct(
@@ -35,9 +41,9 @@ class FrontendVariableService
     }
 
     /**
-     * @return mixed
      * @throws ExtensionConfigurationExtensionNotConfiguredException
      * @throws ExtensionConfigurationPathDoesNotExistException
+     * @throws InvalidArgumentException
      */
     public function getMarkerBegin(): string
     {
@@ -45,9 +51,9 @@ class FrontendVariableService
     }
 
     /**
-     * @return mixed
      * @throws ExtensionConfigurationExtensionNotConfiguredException
      * @throws ExtensionConfigurationPathDoesNotExistException
+     * @throws InvalidArgumentException
      */
     public function getMarkerEnd(): string
     {
@@ -56,17 +62,23 @@ class FrontendVariableService
 
     /**
      * @param array<string, FrontendVariable> $variables
-     *
-     * @return array
+     * @return array<string, string>
+     * @throws ContainerExceptionInterface
+     * @throws Error
      * @throws ExtensionConfigurationExtensionNotConfiguredException
      * @throws ExtensionConfigurationPathDoesNotExistException
+     * @throws InvalidArgumentException
+     * @throws JsonException
+     * @throws NoServerRequestGivenException // t3:14
+     * @throws ReflectionException
+     * @throws RuntimeException
      */
     public function getReplacementArray(array $variables): array
     {
         $replacementArray = [];
 
         foreach ($variables as $variable) {
-            $maskedName = $this->getMarkerBegin() . $variable->getName() . $this->getMarkerEnd();
+            $maskedName                    = $this->getMarkerBegin() . $variable->getName() . $this->getMarkerEnd();
             $replacementArray[$maskedName] = $variable->getValue();
         }
 
@@ -74,14 +86,17 @@ class FrontendVariableService
     }
 
     /**
-     * @param int $pid
-     *
-     * @return FrontendVariable[];
+     * @return array<string, FrontendVariable>
+     * @throws BrokenRootLineException
+     * @throws CircularRootLineException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws PageNotFoundException
      */
     public function getVariablesForRootline(int $pid): array
     {
         $frontendVariables = [];
-        $variables = $this->frontendVariableRepository->findByPid(0);
+        $variables         = $this->frontendVariableRepository->findByPid(0);
 
         /** @var FrontendVariable $variable */
         foreach ($variables as $variable) {
@@ -90,7 +105,7 @@ class FrontendVariableService
 
         $rootLine = array_reverse(
             GeneralUtility::makeInstance(RootlineUtility::class, $pid)
-                ->get()
+                ->get(),
         );
 
         foreach ($rootLine as $page) {
@@ -106,15 +121,16 @@ class FrontendVariableService
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      * @throws ExtensionConfigurationExtensionNotConfiguredException
      * @throws ExtensionConfigurationPathDoesNotExistException
+     * @throws InvalidArgumentException
      */
     private function getSettings(): array
     {
         return $this->extensionInformationService->getConfiguration(
             $this->extensionInformation,
-            'features.frontendVariables'
+            'features.frontendVariables',
         );
     }
 }

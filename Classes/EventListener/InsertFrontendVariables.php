@@ -11,20 +11,27 @@ declare(strict_types=1);
 
 namespace PSBits\FrontendVariables\EventListener;
 
+use Doctrine\DBAL\Exception;
+use Error;
+use InvalidArgumentException;
 use JsonException;
+use PSBits\Foundation\Utility\Typo3VersionUtility;
 use PSBits\FrontendVariables\Service\FrontendVariableService;
 use Psr\Container\ContainerExceptionInterface;
-use Psr\Container\NotFoundExceptionInterface;
+use ReflectionException;
+use RuntimeException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationExtensionNotConfiguredException;
 use TYPO3\CMS\Core\Configuration\Exception\ExtensionConfigurationPathDoesNotExistException;
-use TYPO3\CMS\Extbase\Configuration\Exception\InvalidConfigurationTypeException;
+use TYPO3\CMS\Core\Exception\Page\BrokenRootLineException;
+use TYPO3\CMS\Core\Exception\Page\CircularRootLineException;
+use TYPO3\CMS\Core\Exception\Page\PageNotFoundException;
+use TYPO3\CMS\Extbase\Configuration\Exception\NoServerRequestGivenException;
 use TYPO3\CMS\Frontend\Event\AfterCacheableContentIsGeneratedEvent;
 
-/**
- * Class InsertFrontendVariables
- *
- * @package PSBits\FrontendVariables\EventListener
- */
+use function array_keys;
+use function array_values;
+use function str_replace;
+
 class InsertFrontendVariables
 {
     public function __construct(
@@ -33,28 +40,44 @@ class InsertFrontendVariables
     }
 
     /**
-     * @param AfterCacheableContentIsGeneratedEvent $event
-     *
-     * @return void
+     * @throws BrokenRootLineException
+     * @throws CircularRootLineException
      * @throws ContainerExceptionInterface
+     * @throws Error
+     * @throws Exception
      * @throws ExtensionConfigurationExtensionNotConfiguredException
      * @throws ExtensionConfigurationPathDoesNotExistException
-     * @throws InvalidConfigurationTypeException
+     * @throws InvalidArgumentException
      * @throws JsonException
-     * @throws NotFoundExceptionInterface
+     * @throws NoServerRequestGivenException // t3:14
+     * @throws PageNotFoundException
+     * @throws ReflectionException
+     * @throws RuntimeException
      */
     public function __invoke(AfterCacheableContentIsGeneratedEvent $event): void
     {
         $frontendVariables = $this->frontendVariableService->getVariablesForRootline(
             $event->getRequest()
                 ->getAttribute('routing')
-                ->getPageId()
+                ->getPageId(),
         );
         $markerReplacements = $this->frontendVariableService->getReplacementArray($frontendVariables);
-        $event->getController()->content = str_replace(
-            array_keys($markerReplacements),
-            array_values($markerReplacements),
-            $event->getController()->content
-        );
+
+        if (Typo3VersionUtility::isAtLeast('14.0')) {
+            $event->setContent(
+                str_replace(
+                    array_keys($markerReplacements),
+                    array_values($markerReplacements),
+                    $event->getContent(),
+                ),
+            );
+        } else {
+            // Up to TYPO3 v13 the generated content lives on the TypoScriptFrontendController.
+            $event->getController()->content = str_replace(
+                array_keys($markerReplacements),
+                array_values($markerReplacements),
+                $event->getController()->content,
+            );
+        }
     }
 }

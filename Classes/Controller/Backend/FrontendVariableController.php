@@ -11,7 +11,9 @@ declare(strict_types=1);
 
 namespace PSBits\FrontendVariables\Controller\Backend;
 
+use Doctrine\DBAL\Exception as DBALException;
 use Exception;
+use InvalidArgumentException;
 use PSBits\Foundation\Attribute\ModuleAction;
 use PSBits\Foundation\Controller\Backend\AbstractModuleController;
 use PSBits\Foundation\Service\GlobalVariableProviders\RequestParameterProvider;
@@ -19,13 +21,12 @@ use PSBits\Foundation\Service\GlobalVariableService;
 use PSBits\FrontendVariables\Service\FrontendVariableService;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Core\Exception\Page\BrokenRootLineException;
+use TYPO3\CMS\Core\Exception\Page\CircularRootLineException;
+use TYPO3\CMS\Core\Exception\Page\PageNotFoundException;
+
 use function is_int;
 
-/**
- * Class FrontendVariableController
- *
- * @package PSBits\FrontendVariables\Controller\Backend
- */
 class FrontendVariableController extends AbstractModuleController
 {
     public function __construct(
@@ -36,8 +37,12 @@ class FrontendVariableController extends AbstractModuleController
     }
 
     /**
-     * @return ResponseInterface
+     * @throws BrokenRootLineException
+     * @throws CircularRootLineException
+     * @throws DBALException
      * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws PageNotFoundException
      */
     #[ModuleAction]
     public function listAction(): ResponseInterface
